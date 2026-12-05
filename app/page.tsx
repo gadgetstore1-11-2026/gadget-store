@@ -1,6 +1,6 @@
 "use client";
 import Image from "next/image";
-import { Search, Heart, UserRound, ShoppingBag, Menu, ChevronDown, ChevronLeft, ChevronRight, Plus, Eye, Smartphone, Headphones, Watch, Laptop, Camera, Gamepad2, Speaker, BatteryCharging, Cable, Tablet, Monitor, LayoutGrid, Package, type LucideIcon } from "lucide-react";
+import { Search, Heart, UserRound, ShoppingBag, Menu, ChevronDown, ChevronLeft, ChevronRight, Plus, Eye, Smartphone, Headphones, Watch, Laptop, Camera, Gamepad2, Speaker, BatteryCharging, Cable, Tablet, Monitor, LayoutGrid, Package, X, type LucideIcon } from "lucide-react";
 
 import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -130,6 +130,12 @@ export default function Home() {
   const [minPrice, setMinPrice] = useState(0);
   const [minRating, setMinRating] = useState(0);
   const [inStockOnly, setInStockOnly] = useState(false);
+  const [draftBrand, setDraftBrand] = useState("All Brands");
+  const [draftMinPrice, setDraftMinPrice] = useState(0);
+  const [draftMaxPrice, setDraftMaxPrice] = useState(50000);
+  const [draftMinRating, setDraftMinRating] = useState(0);
+  const [draftInStockOnly, setDraftInStockOnly] = useState(false);
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [wishlist, setWishlist] = useState<string[]>([]);
   const [quickViewProduct, setQuickViewProduct] = useState<Product | null>(null);
   const [recentlyViewedIds, setRecentlyViewedIds] = useState<string[]>([]);
@@ -794,81 +800,62 @@ export default function Home() {
       )}
 
       {homepageSettings.sections.allProducts && <section className="gs-home-section gs-products-section" id="products">
-        <div className="gs-section-title gs-products-heading"><div><span>THE GADGET STORE COLLECTION</span><h2>Explore our products</h2><p>Compare prices, discover everyday essentials and find the right fit.</p></div><div className="gs-product-tabs">{availableCategories.map((item) => <button key={item.name} className={category === item.name ? "active" : ""} onClick={() => { setCategory(item.name); setSelectedSubcategoryId(""); }}>{item.label}</button>)}</div></div>
-        {visibleSubcategories.length > 0 && (
-          <div className="gs-product-tabs gs-subcategory-tabs" aria-label="Filter by subcategory">
-            <button
-              type="button"
-              className={!selectedSubcategoryId ? "active" : ""}
-              onClick={() => setSelectedSubcategoryId("")}
-            >
-              All {category}
-            </button>
-            {visibleSubcategories.map((item) => (
-              <button
-                type="button"
-                key={item.id}
-                className={selectedSubcategoryId === item.id ? "active" : ""}
-                onClick={() => setSelectedSubcategoryId(item.id)}
-              >
-                {item.name}
-              </button>
-            ))}
-          </div>
-        )}
-
-        <div className="gs-filter-toolbar">
-          <label>
-            Sort by
-            <select value={sortOption} onChange={(e) => setSortOption(e.target.value as SortOption)}>
-              <option value="featured">Recommended</option>
-              <option value="price-low">Price: Low to High</option>
-              <option value="price-high">Price: High to Low</option>
-              <option value="newest">Newest</option>
-              <option value="top-rated">Top Rated</option>
-            </select>
-          </label>
-          <label>
-            Brand
-            <select value={selectedBrand} onChange={(e) => setSelectedBrand(e.target.value)}>
-              <option value="All Brands">All Brands</option>
-              {brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
-            </select>
-          </label>
-          <label className="gs-price-filter">
-            Minimum price
-            <input type="number" min="0" max={maxPrice} value={minPrice} onChange={(e) => setMinPrice(Math.max(0, Number(e.target.value) || 0))} />
-          </label>
-          <label className="gs-price-filter">
-            Maximum price: <strong>{formatPrice(maxPrice)}</strong>
-            <input type="range" min="0" max={highestProductPrice} step="500" value={maxPrice} onChange={(e) => { const value = Number(e.target.value); setMaxPrice(value); setMinPrice((current) => Math.min(current, value)); }} />
-          </label>
-          <label>
-            Minimum rating
-            <select value={minRating} onChange={(e) => setMinRating(Number(e.target.value))}>
-              <option value={0}>Any rating</option>
-              <option value={3}>3+ stars</option>
-              <option value={4}>4+ stars</option>
-              <option value={4.5}>4.5+ stars</option>
-            </select>
-          </label>
-          <label className="gs-stock-filter">
-            <input type="checkbox" checked={inStockOnly} onChange={(e) => setInStockOnly(e.target.checked)} />
-            In stock only
-          </label>
-          <button className="gs-reset-filters" onClick={() => {
-            setSortOption("featured");
-            setSelectedBrand("All Brands");
-            setMinPrice(0);
-            setMaxPrice(highestProductPrice);
-            setMinRating(0);
-            setInStockOnly(false);
-            setSearch("");
-            setCategory("All Products");
-            setSelectedSubcategoryId("");
-          }}>Reset filters</button>
-          <Link href="/wishlist" className="gs-wishlist-link">♡ Wishlist ({wishlist.length})</Link>
+        <div className="gs-section-title gs-products-heading">
+          <div><span>THE GADGET STORE COLLECTION</span><h2>Explore our products</h2><p>Compare prices, discover everyday essentials and find the right fit.</p></div>
         </div>
+
+        <div className={`gs-products-layout ${isFilterOpen ? "is-filter-open" : ""}`}>
+          {isFilterOpen && <aside className="gs-home-filter-sidebar" aria-labelledby="gs-home-filter-title">
+            <div className="gs-filter-drawer-header">
+              <div><span>REFINE YOUR SEARCH</span><h3 id="gs-home-filter-title">Filters</h3></div>
+              <button type="button" className="gs-filter-close-button" onClick={() => setIsFilterOpen(false)} aria-label="Close filters">×</button>
+            </div>
+            <div className="gs-filter-drawer-content">
+              <label className="gs-drawer-field">Brand
+                <select value={draftBrand} onChange={(e) => setDraftBrand(e.target.value)}>
+                  <option value="All Brands">All Brands</option>
+                  {brands.map((brand) => <option key={brand} value={brand}>{brand}</option>)}
+                </select>
+              </label>
+              <div className="gs-drawer-price-grid">
+                <label className="gs-drawer-field">Minimum Price
+                  <input type="number" min="0" max={draftMaxPrice} value={draftMinPrice} onChange={(e) => setDraftMinPrice(Math.max(0, Number(e.target.value) || 0))} />
+                </label>
+                <label className="gs-drawer-field">Maximum Price
+                  <input type="number" min={draftMinPrice} max={highestProductPrice} value={draftMaxPrice} onChange={(e) => setDraftMaxPrice(Math.min(highestProductPrice, Math.max(draftMinPrice, Number(e.target.value) || 0)))} />
+                </label>
+              </div>
+              <label className="gs-drawer-field">Minimum Rating
+                <select value={draftMinRating} onChange={(e) => setDraftMinRating(Number(e.target.value))}>
+                  <option value={0}>Any rating</option><option value={3}>3+ stars</option><option value={4}>4+ stars</option><option value={4.5}>4.5+ stars</option>
+                </select>
+              </label>
+              <label className="gs-drawer-stock"><span><strong>In Stock Only</strong><small>Show products currently available</small></span><input type="checkbox" checked={draftInStockOnly} onChange={(e) => setDraftInStockOnly(e.target.checked)} /></label>
+            </div>
+            <div className="gs-filter-drawer-footer">
+              <button type="button" className="gs-drawer-reset" onClick={() => {
+                setDraftBrand("All Brands"); setDraftMinPrice(0); setDraftMaxPrice(highestProductPrice); setDraftMinRating(0); setDraftInStockOnly(false);
+              }}>Reset Filters</button>
+              <button type="button" className="gs-drawer-apply" onClick={() => {
+                setSelectedBrand(draftBrand); setMinPrice(draftMinPrice); setMaxPrice(draftMaxPrice); setMinRating(draftMinRating); setInStockOnly(draftInStockOnly);
+              }}>Apply Filters</button>
+            </div>
+          </aside>}
+          <div className="gs-products-main">
+            <div className="gs-products-toolbar">
+              <button type="button" className="gs-filter-trigger" onClick={() => setIsFilterOpen((open) => !open)} aria-expanded={isFilterOpen} aria-controls="gs-home-filter-title">
+                {isFilterOpen ? "Close Filters" : "Filters"}
+              </button>
+              <label className="gs-sort-control">Sort by
+                <select value={sortOption} onChange={(e) => setSortOption(e.target.value as SortOption)}>
+                  <option value="featured">Recommended</option>
+                  <option value="price-low">Price: Low to High</option>
+                  <option value="price-high">Price: High to Low</option>
+                  <option value="newest">Newest</option>
+                  <option value="top-rated">Top Rated</option>
+                </select>
+              </label>
+            </div>
         {!loadingProducts && !productError && <div className="gs-catalog-summary"><span>{filteredProducts.length} {filteredProducts.length === 1 ? "product" : "products"} found</span><span>{category === "All Products" ? "All categories" : category}{selectedSubcategory ? ` · ${selectedSubcategory.name}` : ""}{selectedBrand !== "All Brands" ? ` · ${selectedBrand}` : ""}</span></div>}
         {search && <p className="gs-search-result">Showing results for <strong>“{search}”</strong></p>}
         {loadingProducts && <div className="gs-empty-state"><h3>Loading products...</h3><p>Please wait while we load our products.</p></div>}
@@ -878,6 +865,8 @@ export default function Home() {
 <button className="gs-quick-view-button" onClick={() => setQuickViewProduct(product)}><Eye size={15} aria-hidden="true" /> Quick View</button>
 </div><div className="gs-product-details"><span className="gs-product-category">{product.category}</span><h3><Link href={`/product/${product.id}`} className="gs-product-title-link">{product.name}</Link></h3><div className="gs-product-rating">{(product.rating || 0) > 0 ? <><span>★</span> {Number(product.rating).toFixed(1)}<small> ({product.reviewCount || 0} review{product.reviewCount === 1 ? "" : "s"})</small></> : <small>No reviews yet</small>}</div><div className="gs-product-price"><strong>{formatPrice(product.price)}</strong>{product.oldPrice > product.price && <del>{formatPrice(product.oldPrice)}</del>}</div><button className="gs-add-cart" onClick={() => addToCart(product.id)} disabled={product.stock <= 0}>{product.stock > 0 ? <>Add to Cart <span>+</span></> : "Out of Stock"}</button></div></article>; })}</div>}
         {!loadingProducts && !productError && filteredProducts.length === 0 && <div className="gs-empty-state"><Search size={28} aria-hidden="true" /><h3>No matching products</h3><p>Try changing your search or filters. Your full product collection is still available.</p><button onClick={() => { setSearch(""); setCategory("All Products"); setSelectedBrand("All Brands"); setMaxPrice(highestProductPrice); setSortOption("featured"); }}>Clear all filters</button></div>}
+          </div>
+        </div>
       </section>}
 
       {recentlyViewedProducts.length > 0 && (

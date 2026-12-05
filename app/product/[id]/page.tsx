@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import Image from "next/image";
 import ProductShare from "@/components/ProductShare";
 
@@ -174,10 +174,13 @@ const [nextReviewCursor, setNextReviewCursor] = useState<string | null>(null);
   }, [productId]);
 
   useEffect(() => {
+    let active = true;
+
     async function loadProduct() {
       try {
         const productRef = doc(db, "products", productId);
         const productSnapshot = await getDoc(productRef);
+        if (!active) return;
 
         if (!productSnapshot.exists()) {
           setProduct(null);
@@ -237,6 +240,7 @@ const [nextReviewCursor, setNextReviewCursor] = useState<string | null>(null);
         );
 
         const relatedSnapshot = await getDocs(relatedQuery);
+        if (!active) return;
 
         const related = relatedSnapshot.docs
           .filter((item) => item.id !== currentProduct.id && Number(item.data().stock ?? 0) > 0)
@@ -259,19 +263,26 @@ const [nextReviewCursor, setNextReviewCursor] = useState<string | null>(null);
           })
           .sort((a, b) => (b.rating || 0) - (a.rating || 0));
 
-        setRelatedProducts(related);
+        if (active) setRelatedProducts(related);
       } catch (error) {
-        console.error("Product loading error:", error);
+        if (active) console.error("Product loading error:", error);
       } finally {
-        setLoading(false);
+        if (active) setLoading(false);
       }
     }
 
     setSelectedImage("");
+    setProduct(null);
+    setRelatedProducts([]);
     setReviews([]);
     setAverageRating(0);
     setTotalReviews(0);
-    loadProduct();
+    setLoading(true);
+    void loadProduct();
+
+    return () => {
+      active = false;
+    };
   }, [productId]);
 
   function addToCart(buyNow = false) {

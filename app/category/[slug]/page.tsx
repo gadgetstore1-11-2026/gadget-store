@@ -10,7 +10,6 @@ import StoreHeader from "@/components/store/StoreHeader";
 import {
   Search,
   ShoppingCart,
-  SlidersHorizontal,
   Package,
   ChevronRight,
   Star,
@@ -146,6 +145,11 @@ export default function CategoryPage() {
   const [maxPrice, setMaxPrice] = useState(100000);
   const [inStockOnly, setInStockOnly] = useState(false);
   const [sortOption, setSortOption] = useState<SortOption>("featured");
+  const [draftMinPrice, setDraftMinPrice] = useState(0);
+  const [draftMaxPrice, setDraftMaxPrice] = useState(100000);
+  const [draftInStockOnly, setDraftInStockOnly] = useState(false);
+  const [draftSortOption, setDraftSortOption] = useState<SortOption>("featured");
+  const [isFilterOpen, setIsFilterOpen] = useState(false);
   const [toast, setToast] = useState("");
   const [activeHeroBannerIndex, setActiveHeroBannerIndex] = useState(0);
 
@@ -531,12 +535,17 @@ export default function CategoryPage() {
   }
 
   function resetFilters() {
-    setSearch("");
-    setSelectedSubcategory("");
-    setMinPrice(0);
-    setMaxPrice(highestPrice);
-    setInStockOnly(false);
-    setSortOption("featured");
+    setDraftMinPrice(0);
+    setDraftMaxPrice(highestPrice);
+    setDraftInStockOnly(false);
+    setDraftSortOption("featured");
+  }
+
+  function applyFilters() {
+    setMinPrice(draftMinPrice);
+    setMaxPrice(draftMaxPrice);
+    setInStockOnly(draftInStockOnly);
+    setSortOption(draftSortOption);
   }
 
   if (loading) {
@@ -589,15 +598,15 @@ export default function CategoryPage() {
 
       <section className="gs-category-content">
 
-        <div className="gs-category-layout">
-          <aside className="gs-category-sidebar">
+        <div className={`gs-category-layout ${isFilterOpen ? "is-filter-open" : ""}`}>
+          {isFilterOpen && <aside className="gs-category-sidebar" aria-labelledby="gs-category-filter-title">
         <div className="gs-filter-panel">
   <div className="gs-filter-heading">
     <div>
       <span className="gs-filter-eyebrow">REFINE YOUR SEARCH</span>
-      <h3>Filters</h3>
+      <h3 id="gs-category-filter-title">Filters</h3>
     </div>
-    <SlidersHorizontal size={20} />
+    <button type="button" className="gs-filter-close-button" onClick={() => setIsFilterOpen(false)} aria-label="Close filters">×</button>
   </div>
 
   <div className="gs-filter-section">
@@ -606,11 +615,11 @@ export default function CategoryPage() {
     <div className="gs-price-values">
       <div>
         <span>Minimum</span>
-        <strong>৳{minPrice.toLocaleString("en-BD")}</strong>
+        <strong>৳{draftMinPrice.toLocaleString("en-BD")}</strong>
       </div>
       <div>
         <span>Maximum</span>
-        <strong>৳{maxPrice.toLocaleString("en-BD")}</strong>
+        <strong>৳{draftMaxPrice.toLocaleString("en-BD")}</strong>
       </div>
     </div>
 
@@ -620,9 +629,9 @@ export default function CategoryPage() {
         min="0"
         max={Math.max(highestPrice, 1)}
         step="50"
-        value={Math.min(minPrice, highestPrice)}
+        value={Math.min(draftMinPrice, highestPrice)}
         onChange={(event) => {
-          setMinPrice(Math.min(Number(event.target.value), maxPrice));
+          setDraftMinPrice(Math.min(Number(event.target.value), draftMaxPrice));
         }}
         aria-label="Minimum price"
         className="gs-range-min"
@@ -633,9 +642,9 @@ export default function CategoryPage() {
         min="0"
         max={Math.max(highestPrice, 1)}
         step="50"
-        value={Math.min(maxPrice, highestPrice)}
+        value={Math.min(draftMaxPrice, highestPrice)}
         onChange={(event) => {
-          setMaxPrice(Math.max(Number(event.target.value), minPrice));
+          setDraftMaxPrice(Math.max(Number(event.target.value), draftMinPrice));
         }}
         aria-label="Maximum price"
         className="gs-range-max"
@@ -659,8 +668,8 @@ export default function CategoryPage() {
 
       <input
         type="checkbox"
-        checked={inStockOnly}
-        onChange={(event) => setInStockOnly(event.target.checked)}
+        checked={draftInStockOnly}
+        onChange={(event) => setDraftInStockOnly(event.target.checked)}
       />
 
       <span className="gs-toggle-track"></span>
@@ -672,8 +681,8 @@ export default function CategoryPage() {
 
     <label className="gs-sidebar-sort">
       <select
-        value={sortOption}
-        onChange={(event) => setSortOption(event.target.value as SortOption)}
+        value={draftSortOption}
+        onChange={(event) => setDraftSortOption(event.target.value as SortOption)}
       >
         <option value="featured">Featured</option>
         <option value="price-low">Price: Low to High</option>
@@ -692,8 +701,9 @@ export default function CategoryPage() {
     <RotateCcw size={15} />
     Reset All Filters
   </button>
+  <button type="button" className="gs-category-apply" onClick={applyFilters}>Apply Filters</button>
 </div>
-          </aside>
+          </aside>}
 
           <div className="gs-category-main">
             <section className="gs-category-hero gs-category-image-banner">
@@ -733,6 +743,9 @@ export default function CategoryPage() {
         <div className="gs-category-results">
           <span>{filteredProducts.length} products found</span>
           <span>{category.name}</span>
+          <button type="button" className="gs-filter-trigger" onClick={() => setIsFilterOpen((open) => !open)} aria-expanded={isFilterOpen} aria-controls="gs-category-filter-title">
+            {isFilterOpen ? "Close Filters" : "Filters"}
+          </button>
         </div>
 
         {filteredProducts.length > 0 ? (
